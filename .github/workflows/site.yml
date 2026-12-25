@@ -1,0 +1,55 @@
+name: Market page
+
+# Rebuilds and publishes the market page after the snapshot job, when there is
+# a newer snapshot than the one the live page shows. Needs one setting:
+# Settings > Pages > Build and deployment > Source: GitHub Actions.
+on:
+  workflow_run:
+    workflows: ["TSM public snapshots"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get the snapshots
+        run: git clone --quiet --depth 1 --branch data "https://github.com/${{ github.repository }}.git" data
+
+      - name: Is there anything new?
+        id: new
+        run: |
+          have=$(ls data/realm/normal-alliance | sed 's/\..*//' | sort -n | tail -1)
+          live=$(curl -fsS -m 30 "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/market.json" \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["updated"])' || echo none)
+          echo "saved $have, live $live"
+          if [ "$have" != "$live" ] || [ "${{ github.event_name }}" = workflow_dispatch ]; then echo "build=1" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Test and build
+        if: steps.new.outputs.build == '1'
+        run: |
+          python3 -m unittest discover tests
+          python3 market.py data site
+
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.new.outputs.build == '1'
+        with:
+          path: site
+
+      - id: deploy
+        if: steps.new.outputs.build == '1'
+        uses: actions/deploy-pages@v4

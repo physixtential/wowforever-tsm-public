@@ -1,0 +1,35 @@
+{
+  "about": "What the market page groups together. kits: one full set of raid consumables per role, the owner's picks from Market Watch (WoWForeverTSMHistory/endgame.py, 2026-12-10). panels: every item belongs to at most one. Item ids; edit freely, then run python market.py.",
+  "kits": {
+    "melee":  {"label": "Melee",  "items": [13510, 13452, 12820, 250072, 12404, 250943]},
+    "caster": {"label": "Caster", "items": [13512, 13454, 13933, 20750, 250937]},
+    "healer": {"label": "Healer", "items": [13511, 250341, 250333, 249870, 20747, 13444]},
+    "tank":   {"label": "Tank",   "items": [13510, 250329, 13453, 250068, 12404, 13455]}
+  },
+  "panels": {
+    "flasks":  {"label": "Flasks", "items": [13510, 13511, 13512, 13513, 274273, 274274, 274275, 274276]},
+    "elixirs": {"label": "Elixirs, oils and stones", "items": [13452, 9264, 250329, 250337, 13454, 250333, 9206, 250348, 21546, 250335, 250351, 250343, 9187, 250341, 13453, 12820, 20750, 20747, 18262, 12404, 12643]},
+    "potions": {"label": "Potions and runes", "items": [13444, 250943, 13443, 13442, 250937, 13446, 13457, 13459, 3387, 13458, 250936, 2459, 5634, 13455, 20520]},
+    "food":    {"label": "Raid food", "items": [250072, 13933, 249870, 250068, 250071, 13934, 13928, 13931, 20452]},
+    "herbs":   {"label": "Herbs", "items": [13463, 13465, 13466, 13467, 13468, 13464, 8846, 8836, 8839, 8845, 8838, 4625, 8831, 248821, 248822]},
+    "mats":    {"label": "Crafting materials", "items": [12360, 12363, 12359, 20725, 14344, 16203, 16204, 7080, 7078, 7076, 7082, 12803, 12808, 12811, 14342, 14256, 14047, 15407, 15409, 12810, 8170, 274030]}
+  },
+  "recipes": {
+    "about": "Classic (1.12) recipes. Not confirmed for Forever: check the profession window before relying on a margin. makes defaults to 1.",
+    "list": [
+      {"item": 13512, "from": [[13463, 30], [13465, 10], [13468, 1]], "prof": "Alchemy"},
+      {"item": 13511, "from": [[13463, 30], [13467, 10], [13468, 1]], "prof": "Alchemy"},
+      {"item": 13510, "from": [[8846, 30], [13423, 10], [13468, 1]], "prof": "Alchemy"},
+      {"item": 13444, "from": [[13463, 3], [13467, 2]], "prof": "Alchemy"},
+      {"item": 13446, "from": [[13464, 2], [13465, 1]], "prof": "Alchemy"},
+      {"item": 13452, "from": [[13465, 2], [13466, 2]], "prof": "Alchemy"},
+      {"item": 13454, "from": [[13463, 3], [13465, 1]], "prof": "Alchemy"},
+      {"item": 9264,  "from": [[8845, 3]], "prof": "Alchemy"},
+      {"item": 13457, "from": [[7068, 1], [13463, 1]], "prof": "Alchemy"},
+      {"item": 12360, "from": [[12359, 1], [12363, 1]], "prof": "Alchemy", "cooldown": true},
+      {"item": 14342, "from": [[14256, 2]], "prof": "Tailoring", "cooldown": true},
+      {"item": 15407, "from": [[8171, 1], [15409, 1]], "prof": "Leatherworking"},
+      {"item": 12810, "from": [[8170, 1], [16202, 1]], "prof": "Enchanting"}
+    ]
+  }
+}
