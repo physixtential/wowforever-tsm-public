@@ -3,6 +3,7 @@ name: Forever market watch
 summary: Auction house prices for raid consumables on a phone-friendly page, built from TSM snapshots
 state: working, live page needs one switch
 updated: 2026-12-25
+live: https://claude.ai/artifact/YVHG53ZbjpPBXyjryAtksR
 next: Merge the branch, then set Settings > Pages > Source to GitHub Actions
 ---
 # Status
