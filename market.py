@@ -23,17 +23,17 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DAY = 86400
-AH_CUT = 0.05             # what the faction auction house keeps of a sale
-HISTORY_ITEMS = 600       # items charted beyond the baskets, by gold traded a day
-JOKE = 10                 # a price this many times the item's median is no real offer
-MIN_PAST = 15             # snapshots of its own past an item needs to be ranked against
-HIGH, LOW = 0.8, 0.2      # the top and bottom fifth of an item's own past
-MATCH = 5 * 3600          # a snapshot this close to the wanted time stands for it
-HORIZON = 3 * DAY         # how far ahead the high/low rule is checked
-FLIP_RATIO = 0.7          # a deal asks at most this share of the item's usual price
-FLIP_MIN_SOLD = 3         # and the item sells at least this many a day in the region
-FLIP_MIN_RATE = 0.3       # with at least this share of auctions selling
-WEEK_ZONE = timezone(timedelta(hours=-5))   # US Eastern, winter
+AH_CUT = 0.05  # what the faction auction house keeps of a sale
+HISTORY_ITEMS = 600  # items charted beyond the baskets, by gold traded a day
+JOKE = 10  # a price this many times the item's median is no real offer
+MIN_PAST = 15  # snapshots of its own past an item needs to be ranked against
+HIGH, LOW = 0.8, 0.2  # the top and bottom fifth of an item's own past
+MATCH = 5 * 3600  # a snapshot this close to the wanted time stands for it
+HORIZON = 3 * DAY  # how far ahead the high/low rule is checked
+FLIP_RATIO = 0.7  # a deal asks at most this share of the item's usual price
+FLIP_MIN_SOLD = 3  # and the item sells at least this many a day in the region
+FLIP_MIN_RATE = 0.3  # with at least this share of auctions selling
+WEEK_ZONE = timezone(timedelta(hours=-5))  # US Eastern, winter
 
 
 def number(text):
@@ -121,8 +121,11 @@ def check_rule(times, history):
                 continue
             name = "high" if place >= HIGH else "low" if place <= LOW else "middle"
             moves[name].append(series[j] / series[k] - 1)
-    return {name: {"n": len(v), "median": statistics.median(v), "down": sum(x < 0 for x in v) / len(v)}
-            for name, v in moves.items() if v}
+    return {
+        name: {"n": len(v), "median": statistics.median(v), "down": sum(x < 0 for x in v) / len(v)}
+        for name, v in moves.items()
+        if v
+    }
 
 
 def week_rhythm(times, history):
@@ -135,7 +138,7 @@ def week_rhythm(times, history):
     by_day = {d: {} for d in range(7)}
     for k, t in enumerate(times):
         if t - times[0] < 3.5 * DAY or times[-1] - t < 3.5 * DAY:
-            continue                       # needs a whole week around it
+            continue  # needs a whole week around it
         window = [j for j, u in enumerate(times) if abs(u - t) <= 3.5 * DAY]
         ratios = []
         for series in history.values():
@@ -150,7 +153,9 @@ def week_rhythm(times, history):
         weeks = [sum(v) / len(v) for v in by_day[d].values()]
         if weeks:
             mean = sum(weeks) / len(weeks)
-            out.append({"day": d, "mean": mean, "weeks": len(weeks), "agree": sum((w < 0) == (mean < 0) for w in weeks)})
+            out.append(
+                {"day": d, "mean": mean, "weeks": len(weeks), "agree": sum((w < 0) == (mean < 0) for w in weeks)}
+            )
         else:
             out.append({"day": d, "mean": None, "weeks": 0, "agree": 0})
     return out
@@ -164,7 +169,7 @@ def find_flips(realm, region, history, limit=40):
         series = history.get(item)
         if not lowest or not reg or not series:
             continue
-        week = [p for p in series[-15:-1] if p]          # about the last week, without now
+        week = [p for p in series[-15:-1] if p]  # about the last week, without now
         sold, rate, sale = (number(reg.get(k)) for k in ("soldPerDay", "saleRate", "avgSalePrice"))
         if len(week) < 5 or not sold or not rate or not sale:
             continue
@@ -173,8 +178,16 @@ def find_flips(realm, region, history, limit=40):
         if lowest > FLIP_RATIO * usual or sold < FLIP_MIN_SOLD or rate < FLIP_MIN_RATE:
             continue
         profit = (1 - AH_CUT) * usual - lowest
-        out.append({"id": item, "buy": round(lowest), "usual": round(usual), "profit": round(profit),
-                    "rate": rate, "sold": sold})
+        out.append(
+            {
+                "id": item,
+                "buy": round(lowest),
+                "usual": round(usual),
+                "profit": round(profit),
+                "rate": rate,
+                "sold": sold,
+            }
+        )
     out.sort(key=lambda f: -f["profit"] * f["rate"])
     return out[:limit]
 
@@ -188,9 +201,17 @@ def craft_margins(recipes, latest):
         if sells is None or any(p is None for _, _, p in parts):
             continue
         cost = sum(n * p for _, n, p in parts) / r.get("makes", 1)
-        out.append({"id": r["item"], "prof": r["prof"], "cost": round(cost), "sells": round(sells),
-                    "margin": round((1 - AH_CUT) * sells - cost), "from": r["from"],
-                    "cooldown": bool(r.get("cooldown"))})
+        out.append(
+            {
+                "id": r["item"],
+                "prof": r["prof"],
+                "cost": round(cost),
+                "sells": round(sells),
+                "margin": round((1 - AH_CUT) * sells - cost),
+                "from": r["from"],
+                "cooldown": bool(r.get("cooldown")),
+            }
+        )
     out.sort(key=lambda c: -c["margin"])
     return out
 
@@ -224,13 +245,19 @@ def build(realm, region, baskets, names=None):
         if not any(series):
             continue
         place = rank(series[:-1], series[-1])
-        items.append({
-            "id": i, "name": names.get(i, f"Item {i}"),
-            "p": [round(p) if p else None for p in series],
-            "place": None if place is None else round(place, 3),
-            "d1": _r(change(times, series, DAY)), "d7": _r(change(times, series, 7 * DAY)),
-            "sold": number(r.get("soldPerDay")), "rate": number(r.get("saleRate")), "sale": number(r.get("avgSalePrice")),
-        })
+        items.append(
+            {
+                "id": i,
+                "name": names.get(i, f"Item {i}"),
+                "p": [round(p) if p else None for p in series],
+                "place": None if place is None else round(place, 3),
+                "d1": _r(change(times, series, DAY)),
+                "d7": _r(change(times, series, 7 * DAY)),
+                "sold": number(r.get("soldPerDay")),
+                "rate": number(r.get("saleRate")),
+                "sale": number(r.get("avgSalePrice")),
+            }
+        )
 
     def total(ids):
         """Cost of one of each, carrying a missing price over from the snapshot before."""
@@ -246,22 +273,45 @@ def build(realm, region, baskets, names=None):
     for key, kit in kits.items():
         series = total(kit["items"])
         place = rank(series[:-1], series[-1])
-        kit_rows.append({"key": key, "label": kit["label"], "items": kit["items"], "p": series,
-                         "place": None if place is None else round(place, 3),
-                         "d1": _r(change(times, series, DAY)), "d7": _r(change(times, series, 7 * DAY))})
+        kit_rows.append(
+            {
+                "key": key,
+                "label": kit["label"],
+                "items": kit["items"],
+                "p": series,
+                "place": None if place is None else round(place, 3),
+                "d1": _r(change(times, series, DAY)),
+                "d7": _r(change(times, series, 7 * DAY)),
+            }
+        )
 
     latest = {i: s[-1] for i, s in history.items()}
     market = {
-        "schema": 1, "updated": times[-1], "region": region[-1][0] if region else None, "times": times,
-        "items": items, "kits": kit_rows,
+        "schema": 1,
+        "updated": times[-1],
+        "region": region[-1][0] if region else None,
+        "times": times,
+        "items": items,
+        "kits": kit_rows,
         "panels": [{"key": k, "label": v["label"], "items": v["items"]} for k, v in panels.items()],
-        "rule": check_rule(times, steady), "week": week_rhythm(times, steady), "steady": len(steady),
-        "flips": find_flips(now, reg, history), "crafts": craft_margins(recipes, latest),
+        "rule": check_rule(times, steady),
+        "week": week_rhythm(times, steady),
+        "steady": len(steady),
+        "flips": find_flips(now, reg, history),
+        "crafts": craft_margins(recipes, latest),
         "crafts_about": baskets["recipes"]["about"],
     }
-    everything = [[i, names.get(i, f"Item {i}"), _i(now.get(i, {}).get("minBuyout")), _i(now.get(i, {}).get("marketValue")),
-                   number(reg.get(i, {}).get("saleRate")), number(reg.get(i, {}).get("soldPerDay"))]
-                  for i in sorted(set(now) | set(reg))]
+    everything = [
+        [
+            i,
+            names.get(i, f"Item {i}"),
+            _i(now.get(i, {}).get("minBuyout")),
+            _i(now.get(i, {}).get("marketValue")),
+            number(reg.get(i, {}).get("saleRate")),
+            number(reg.get(i, {}).get("soldPerDay")),
+        ]
+        for i in sorted(set(now) | set(reg))
+    ]
     return market, everything
 
 
@@ -280,8 +330,12 @@ def main(data_dir, out_dir):
     if not realm:
         raise SystemExit("no realm snapshots found")
     baskets = json.loads((HERE / "baskets.json").read_text(encoding="utf-8"))
-    names_file = HERE / "names.json"       # names TSM leaves blank
-    names = {int(k): v for k, v in json.loads(names_file.read_text(encoding="utf-8")).items()} if names_file.exists() else {}
+    names_file = HERE / "names.json"  # names TSM leaves blank
+    names = (
+        {int(k): v for k, v in json.loads(names_file.read_text(encoding="utf-8")).items()}
+        if names_file.exists()
+        else {}
+    )
     market, everything = build(realm, region, baskets, names)
     out.mkdir(parents=True, exist_ok=True)
     dump = lambda x: json.dumps(x, separators=(",", ":"), ensure_ascii=False)
