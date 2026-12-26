@@ -8,4 +8,9 @@ Saves TSM's public price files and builds a page from them. Read `STATUS.md` for
 - What is shown (raid sets, groups, recipes) lives in `baskets.json`, not in code. The raid sets are the owner's picks.
 - Every claim on the page carries how much data is behind it. Do not state a pattern the numbers do not show.
 - `site/index.html` is one file. Check it at 390 px and 1200 px, light and dark.
-- Update `STATUS.md` when you finish a piece of work.
+
+## Wrapping up
+
+When the owner says "wrap up", and at the end of a longer stretch of work: bring `STATUS.md` up to date, commit and push to a branch.
+Then update this project's record in the owner's private Claude artifact "Project hub", document `projects/market-watch`: `next`, `state`,
+`updated` (the date) and one line in `log`. Say so if you cannot reach it.
